@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UNIT CONTROL // FACTORY_v10.4</title>
+    
+    <!-- FONTS -->
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #000000;
+            --surface: #0a0a0a;
+            --surface-bright: #141414;
+            --accent: #FF4D00;
+            --text: #ffffff;
+            --text-dim: #666666;
+            --border: #1a1a1a;
+            
+            --font-head: 'Archivo Black', sans-serif;
+            --font-ui: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-ui);
+            font-size: 16px;
+            line-height: 1.4;
+            overflow-x: hidden;
+        }
+
+        /* ── TOP BAR ── */
+        .top-bar {
+            padding: 25px 20px;
+            border-bottom: 3px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            background: var(--bg);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .sys-identity h1 {
+            font-family: var(--font-head);
+            font-size: 24px;
+            letter-spacing: -1px;
+            text-transform: uppercase;
+            color: var(--text);
+        }
+
+        .sys-identity span {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--accent);
+            letter-spacing: 2px;
+        }
+
+        #live-clock { font-family: var(--font-head); font-size: 28px; line-height: 1; color: var(--accent); }
+        #live-date { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); text-transform: uppercase; text-align: right; }
+
+        /* ── MARQUEE ── */
+        .marquee-wrap {
+            background: var(--accent);
+            color: #000;
+            padding: 8px 0;
+            overflow: hidden;
+            display: flex;
+            position: sticky;
+            top: var(--topbar-h, 81px);
+            z-index: 999;
+            flex-shrink: 0;
+        }
+
+        .marquee-track {
+            display: flex;
+            width: max-content;
+            animation: marquee-scroll 660s linear infinite;
+        }
+
+        .marquee-track:hover {
+            animation-play-state: paused;
+        }
+
+        .marquee-segment {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+        }
+
+        .marquee-item {
+            font-family: var(--font-head);
+            font-weight: normal;
+            text-transform: uppercase;
+            font-size: 13px;
+            white-space: nowrap;
+            padding: 0 28px;
+            color: #000;
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes marquee-scroll {
+            0%   { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* ── LIVE MISSION ── */
+        .live-mission {
+            margin: 20px;
+            padding: 25px;
+            background: var(--surface);
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 20px rgba(255, 77, 0, 0.1);
+        }
+        .live-mission.hidden { display: none; }
+        .live-mission h2 { font-family: var(--font-head); font-size: 28px; text-transform: uppercase; margin-bottom: 5px; color: var(--accent); }
+
+        /* ── LAYOUT ── */
+        .view-content { padding: 0 20px 140px; max-width: 800px; margin: 0 auto; }
+        .hidden { display: none !important; }
+
+        .section-h {
+            font-family: var(--font-head);
+            font-size: 18px;
+            text-transform: uppercase;
+            margin: 35px 0 15px;
+            color: var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card { background: var(--surface); border: 1px solid var(--border); padding: 20px; margin-bottom: 15px; }
+
+        /* ── COMMANDS / PROMPT STYLING ── */
+        .prompt-box {
+            background: #000;
+            border: 1px solid var(--border);
+            padding: 15px;
+            padding-top: 40px; /* FIX: space for absolute copy button */
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: #ccc;
+            position: relative;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+        .prompt-box .highlight { color: var(--accent); font-weight: bold; }
+        .copy-trigger {
+            position: absolute;
+            top: 10px; right: 10px;
+            background: var(--accent);
+            color: black;
+            font-family: var(--font-head);
+            font-size: 10px;
+            padding: 4px 8px;
+            cursor: pointer;
+            border: none;
+        }
+        /* FIX: hide copy button from text extraction */
+        .copy-trigger { user-select: none; }
+
+        .guide-list {
+            margin-top: 15px;
+            padding-left: 15px;
+            border-left: 2px solid #222;
+        }
+        .guide-list li {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            list-style: none;
+        }
+        .guide-list li::before { content: "→ "; color: var(--accent); }
+
+        /* ── INPUTS & BUTTONS ── */
+        .full-input { 
+            width: 100%; background: #000; border: 1px solid #333; padding: 12px; 
+            color: white; font-family: var(--font-ui); font-size: 16px; margin-bottom: 10px;
+        }
+        .full-input:focus { outline: 1px solid var(--accent); }
+        .btn-action {
+            width: 100%; padding: 15px; background: var(--accent); border: none;
+            font-family: var(--font-head); font-size: 14px; text-transform: uppercase;
+            cursor: pointer; color: #000;
+        }
+        .btn-action:active { opacity: 0.8; }
+
+        /* ── NAV ── */
+        .nav-pill {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
+            background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(10px);
+            border: 1px solid #333; padding: 5px; border-radius: 50px; display: flex; z-index: 1500;
+            width: max-content; max-width: 95vw; overflow-x: auto;
+        }
+        .nav-item {
+            background: transparent; border: none; color: var(--text-dim);
+            padding: 10px 15px; border-radius: 50px; font-family: var(--font-head);
+            font-size: 10px; text-transform: uppercase; cursor: pointer; white-space: nowrap;
+        }
+        .nav-item.active { color: var(--accent); }
+
+        .fab {
+            position: fixed; bottom: 90px; right: 20px; width: 55px; height: 55px;
+            background: var(--accent); color: black; border: none; border-radius: 50%;
+            font-size: 24px; font-weight: bold; z-index: 1400;
+            box-shadow: 0 4px 15px rgba(255,77,0,0.3);
+            cursor: pointer; /* FIX: missing cursor */
+        }
+        .fab:active { transform: scale(0.95); }
+
+        /* ── SCHEDULE ITEMS ── */
+        .block-row { display: flex; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--border); gap: 15px; }
+        .block-time { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); min-width: 85px; }
+        .block-main { flex: 1; font-weight: 800; font-size: 16px; text-transform: uppercase; }
+        .block-main.done { text-decoration: line-through; color: var(--text-dim); }
+        .check-box { width: 28px; height: 28px; border: 2px solid var(--accent); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .check-box.checked { background: var(--accent); color: #000; }
+
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 2000; padding: 40px 20px; overflow-y: auto; }
+        
+        .protocol-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .delete-btn { color: #ff3333; font-family: var(--font-mono); font-size: 10px; cursor: pointer; border: 1px solid #ff3333; padding: 2px 6px; flex-shrink: 0; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .stat-val { font-family: var(--font-head); font-size: 32px; color: var(--accent); }
+
+
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="sys-identity">
+            <h1 id="display-name">AGENT</h1>
+            <span>UNIT CONTROL // FACTORY_v10.4</span>
+        </div>
+        <div class="sys-clock">
+            <div id="live-clock">00:00:00</div>
+            <div id="live-date">...</div>
+        </div>
+    </header>
+
+    <!-- SYSTEM STATUS MARQUEE (orange bar) -->
+    <div class="marquee-wrap">
+        <div class="marquee-track" id="marquee-track">
+            <!-- Populated by JS with 2 duplicate segments for seamless loop -->
+        </div>
+    </div>
+
+
+    <div id="live-mission-banner" class="live-mission hidden">
+        <div style="font-family: var(--font-mono); font-size: 10px; color: var(--accent); margin-bottom: 5px;">[ ACTIVE MISSION ]</div>
+        <h2 id="live-task-name">--</h2>
+        <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 14px; margin-top: 10px;">
+            <span id="live-task-timer">00:00</span>
+            <span id="live-task-percent">0%</span>
+        </div>
+        <div style="width: 100%; height: 4px; background: #222; margin-top: 8px;">
+            <div id="live-task-progress" style="height: 100%; background: var(--accent); width: 0%; transition: width 1s linear;"></div>
+        </div>
+    </div>
+
+    <!-- MISSION VIEW -->
+    <main id="view-mission" class="view-content">
+        <div class="section-h">
+            <span>The Schedule</span>
+            <span id="score-display">0%</span>
+        </div>
+        <div id="timeline-container"></div>
+
+        <div class="section-h">Daily Protocols</div>
+        <div class="card" id="habit-container"></div>
+        <div class="card">
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="new-habit-name" class="full-input" placeholder="Add Protocol..." style="margin:0;">
+                <button class="btn-action" style="width: auto; padding: 0 20px;" onclick="addProtocol()">ADD</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- FORGE (SKILLS) -->
+    <main id="view-forge" class="view-content hidden">
+        <div class="section-h">The Forge</div>
+        <div class="card">
+            <h2 id="forge-skill-name" style="font-family: var(--font-head); font-size: 24px; margin-bottom: 10px;">--</h2>
+            <div class="stats-grid">
+                <div><div class="stat-val" id="forge-hrs">0.0</div><div style="font-size:10px; color:var(--text-dim);">HRS INVESTED</div></div>
+                <div><div class="stat-val" id="forge-goal">0</div><div style="font-size:10px; color:var(--text-dim);">GOAL HRS</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <input type="number" id="skill-mins" class="full-input" placeholder="Minutes worked...">
+            <button class="btn-action" onclick="logSkill()">Update Forge</button>
+        </div>
+        <div class="card">
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-bottom: 10px;">CONFIG SKILL</div>
+            <input type="text" id="skill-name-cfg" class="full-input" placeholder="Skill Name">
+            <input type="number" id="skill-goal-cfg" class="full-input" placeholder="Goal Hours">
+            <button class="btn-action" style="background: white; color: black;" onclick="updateSkillConfig()">Set Forge Target</button>
+        </div>
+    </main>
+
+    <!-- LIBRARY -->
+    <main id="view-library" class="view-content hidden">
+        <div class="section-h">The Library</div>
+        <div class="card">
+            <h2 id="lib-book-name" style="font-family: var(--font-head); font-size: 24px; margin-bottom: 10px;">--</h2>
+            <div class="stats-grid">
+                <div><div class="stat-val" id="lib-page">0</div><div style="font-size:10px; color:var(--text-dim);">PAGE</div></div>
+                <div><div class="stat-val" id="lib-total">0</div><div style="font-size:10px; color:var(--text-dim);">TOTAL</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <input type="number" id="read-page-log" class="full-input" placeholder="Current Page...">
+            <button class="btn-action" onclick="logRead()">Update Page</button>
+        </div>
+        <div class="card">
+            <input type="text" id="book-name-cfg" class="full-input" placeholder="Book Title">
+            <input type="number" id="book-total-cfg" class="full-input" placeholder="Total Pages">
+            <button class="btn-action" style="background: white; color: black;" onclick="updateBookConfig()">Set Tome</button>
+        </div>
+    </main>
+
+    <!-- COMMANDS VIEW -->
+    <main id="view-commands" class="view-content hidden">
+        <div class="section-h">Gemini Command System</div>
+        
+        <div class="card">
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--accent);">P-01 // NIGHT PLANNING</div>
+            <div class="prompt-box" id="p1"><button class="copy-trigger" onclick="copyPrompt('p1', this)">COPY</button><span class="highlight">Act as a strict execution-focused personal assistant.</span>
+
+MUST DO tomorrow:
+<span class="highlight">- [Task 1]
+- [Task 2]
+- [Task 3]</span>
+
+SHOULD DO:
+<span class="highlight">- [Task 4]
+- [Task 5]</span>
+
+My constraints:
+- Wake: <span class="highlight">[time]</span> · Sleep: <span class="highlight">[time]</span>
+- Class slots: <span class="highlight">[if any]</span>
+- Work slots: <span class="highlight">[if any]</span>
+- Peak focus: <span class="highlight">[morning/afternoon]</span>
+
+Build a realistic time-blocked schedule. Put the hardest task at peak focus. Include breaks.</div>
+            <ul class="guide-list">
+                <li>Run every night before sleep. 3 MUST DO tasks max.</li>
+                <li>Transfer blocks to your schedule immediately.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--accent);">P-02 // TASK KICKSTART</div>
+            <div class="prompt-box" id="p2"><button class="copy-trigger" onclick="copyPrompt('p2', this)">COPY</button>Give me a 3-step quick-start plan for this task:
+<span class="highlight">[task name + context]</span>
+
+Make step 1 take under 2 minutes. Remove all friction. Be specific.</div>
+            <ul class="guide-list">
+                <li>Use when feeling resistance. Only focus on Step 1.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--accent);">P-03 // DAY DISRUPTED</div>
+            <div class="prompt-box" id="p3"><button class="copy-trigger" onclick="copyPrompt('p3', this)">COPY</button>Current time: <span class="highlight">[X:XX]</span> | Energy: <span class="highlight">[low/high]</span>
+Tasks pending: <span class="highlight">[list]</span>
+Hard deadline: <span class="highlight">[time/none]</span>
+
+Rebuild my schedule from now. Drop low-value tasks if needed. Output in time blocks.</div>
+            <ul class="guide-list">
+                <li>Run within 2 mins of any disruption. Don't "wait" for the hour.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--accent);">P-05 // SKIP DECISION</div>
+            <div class="prompt-box" id="p5"><button class="copy-trigger" onclick="copyPrompt('p5', this)">COPY</button>I'm considering skipping: <span class="highlight">[task name]</span>
+Reason: <span class="highlight">[be honest]</span>
+Goal this week: <span class="highlight">[goal]</span>
+
+Verdict: 1. Do it now | 2. Reschedule | 3. Drop it. One choice + reason.</div>
+            <ul class="guide-list">
+                <li>Stops emotional decisions. Accept the AI verdict without negotiation.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--accent);">P-06 // NIGHT REVIEW</div>
+            <div class="prompt-box" id="p6"><button class="copy-trigger" onclick="copyPrompt('p6', this)">COPY</button>Analyze my day:
+Planned: <span class="highlight">[list]</span>
+Completed: <span class="highlight">[list]</span>
+
+Tell me: 1. Where I wasted time | 2. Pattern of failure | 3. One rule to fix tomorrow.</div>
+            <ul class="guide-list">
+                <li>Run before P-01. Skipping this means cutting the feedback loop.</li>
+            </ul>
+        </div>
+    </main>
+
+    <!-- SETTINGS -->
+    <main id="view-settings" class="view-content hidden">
+        <div class="section-h">System Admin</div>
+        <div class="card">
+            <input type="text" id="cfg-name" class="full-input" placeholder="New Agent Name">
+            <button class="btn-action" onclick="updateIdentity()">Update Identity</button>
+        </div>
+        <div class="card">
+            <button class="btn-action" style="background: #ff0000; color: white;" onclick="fullReset()">WIPE SYSTEM</button>
+        </div>
+    </main>
+
+    <!-- MODAL -->
+    <div id="modal-task" class="modal hidden">
+        <h2 style="font-family: var(--font-head); margin-bottom: 20px;">DEPLOY MISSION</h2>
+        <input type="text" id="task-name" class="full-input" placeholder="Mission Name">
+        <div style="display: flex; gap: 10px;">
+            <input type="time" id="task-start" class="full-input">
+            <input type="time" id="task-end" class="full-input">
+        </div>
+        <button class="btn-action" onclick="addTask()">ACTIVATE</button>
+        <button class="btn-action" style="background: transparent; color: white; border: 1px solid #333; margin-top: 10px;" onclick="toggleModal()">CANCEL</button>
+    </div>
+
+    <!-- NAV -->
+    <button class="fab" onclick="toggleModal()">+</button>
+    <div class="nav-pill">
+        <button class="nav-item active" onclick="showView('mission', this)">Mission</button>
+        <button class="nav-item" onclick="showView('forge', this)">Forge</button>
+        <button class="nav-item" onclick="showView('library', this)">Library</button>
+        <button class="nav-item" onclick="showView('commands', this)">Commands</button>
+        <button class="nav-item" onclick="showView('settings', this)">Admin</button>
+    </div>
+
+    <script>
+        // ── DATA STORE ──
+        const DB = {
+            tasks:    JSON.parse(localStorage.getItem('ax_tasks'))  || [],
+            habits:   JSON.parse(localStorage.getItem('ax_habits')) || [
+                { name: 'Wake by 06:30 AM', done: false },
+                { name: 'Cold Exposure',    done: false },
+                { name: 'Daily Review (P-06)', done: false }
+            ],
+            skill:    JSON.parse(localStorage.getItem('ax_skill'))  || { name: 'Deep Skill', mins: 0, goal: 100 },
+            book:     JSON.parse(localStorage.getItem('ax_book'))   || { name: 'Current Book', current: 0, total: 300 },
+            identity: localStorage.getItem('ax_name') || "ELVEANCE MARTIN",
+            lastReset: localStorage.getItem('ax_reset') || ""
+        };
+
+        // ── ALL QUOTES (96 lines) ──
+        const ALL_QUOTES = [
+            "MOTIVATION IS A VISITOR. DISCIPLINE IS A ROOMMATE.",
+            "YOU DON'T WAIT TO FEEL READY. YOU START, THEN YOU FEEL READY.",
+            "THE DAYS YOU DON'T WANT TO WORK ARE THE DAYS THAT DEFINE YOU.",
+            "STOP WAITING FOR MOTIVATION. IT'S NOT COMING TO SAVE YOU.",
+            "IF YOU ONLY WORK WHEN YOU FEEL LIKE IT, YOU'VE ALREADY LOST.",
+            "DISCIPLINE DOESN'T CARE ABOUT YOUR MOOD.",
+            "YOU ARE NOT STUCK. YOU ARE JUST UNDISCIPLINED.",
+            "EXCUSES SOUND BEST TO THE PERSON MAKING THEM.",
+            "YOU DON'T NEED MORE TIME. YOU NEED LESS DISTRACTION.",
+            "CONSISTENCY IS BORING. THAT'S WHY MOST PEOPLE FAIL.",
+            "IF IT'S EASY, IT'S NOT CHANGING YOU.",
+            "YOU BUILT YOUR CURRENT LIFE. YOU CAN REBUILD IT.",
+            "STOP CONSUMING MOTIVATION. START PRODUCING RESULTS.",
+            "YOU ARE ONE DECISION AWAY FROM A DIFFERENT LIFE.",
+            "NO ONE IS COMING. FIX IT YOURSELF.",
+            "DISCIPLINE IS DOING IT WHEN IT'S INCONVENIENT.",
+            "YOU DON'T HAVE A TIME PROBLEM. YOU HAVE A PRIORITY PROBLEM.",
+            "WORK UNTIL YOUR EXCUSES SOUND STUPID.",
+            "YOU CAN'T OUTTHINK A LIFE YOU'RE NOT EXECUTING.",
+            "READ LESS QUOTES. APPLY MORE ACTION.",
+            "YOUR HABITS ARE LOUDER THAN YOUR GOALS.",
+            "IF YOU KEEP NEGOTIATING WITH YOURSELF, YOU KEEP LOSING.",
+            "YOU'RE NOT TIRED. YOU'RE AVOIDING HARD THINGS.",
+            "PROGRESS DOESN'T CARE ABOUT YOUR FEELINGS.",
+            "SMALL DAILY WINS BEAT RARE BURSTS OF MOTIVATION.",
+            "IF YOU QUIT TODAY, YOU START FROM ZERO TOMORROW.",
+            "YOUR FUTURE IS BUILT ON WHAT YOU DO WHEN NO ONE IS WATCHING.",
+            "STOP PREPARING. START EXECUTING.",
+            "YOU DON'T LACK KNOWLEDGE. YOU LACK CONSISTENCY.",
+            "THE GAP BETWEEN YOU AND SUCCESS IS DAILY DISCIPLINE.",
+            "YOU WON'T FEEL LIKE IT. DO IT ANYWAY.",
+            "SUCCESS IS REPETITION WITHOUT EXCUSES.",
+            "YOU ARE TRAINING YOURSELF EVERY DAY—INTENTIONALLY OR NOT.",
+            "COMFORT IS A TRAP THAT FEELS LIKE SAFETY.",
+            "YOU CAN HAVE RESULTS OR EXCUSES. NOT BOTH.",
+            "IF YOU KEEP STARTING OVER, STOP QUITTING.",
+            "DISCIPLINE BUILDS WHAT MOTIVATION PROMISES.",
+            "YOU DON'T NEED A NEW PLAN. YOU NEED TO FOLLOW THE OLD ONE.",
+            "FOCUS IS RARE. THAT'S WHY IT PAYS.",
+            "YOU BECOME WHAT YOU REPEAT DAILY.",
+            "EXECUTION BEATS INTENTION.",
+            "THINK LESS. DO MORE.",
+            "CLARITY COMES FROM DOING, NOT THINKING.",
+            "YOU DON'T FAIL. YOU QUIT.",
+            "DISTRACTION IS SELF-SABOTAGE IN DISGUISE.",
+            "YOU CAN WASTE TIME OR USE IT. NOT BOTH.",
+            "YOUR ACTIONS EXPOSE YOUR PRIORITIES.",
+            "NO PLAN WORKS WITHOUT EXECUTION.",
+            "DISCIPLINE IS SELF-RESPECT IN ACTION.",
+            "EVERY DAY YOU DELAY, YOU PAY.",
+            "FOCUS IS A DECISION, NOT A TALENT.",
+            "YOU DON'T NEED PERMISSION TO START.",
+            "PROGRESS STARTS WHEN EXCUSES STOP.",
+            "YOU CAN'T CHEAT CONSISTENCY.",
+            "IF IT MATTERS, YOU MAKE TIME.",
+            "STOP WISHING. START BUILDING.",
+            "YOU ARE WHAT YOU DO REPEATEDLY.",
+            "SUCCESS IS BUILT IN SILENT HOURS.",
+            "NO DISTRACTION IS WORTH YOUR FUTURE.",
+            "DO THE WORK EVEN WHEN IT SUCKS.",
+            "YOUR COMFORT ZONE IS YOUR ENEMY.",
+            "IF YOU WANT MORE, DO MORE.",
+            "RESULTS REQUIRE SACRIFICE.",
+            "LAZINESS IS A HABIT. SO IS DISCIPLINE.",
+            "YOU EARN RESULTS. YOU DON'T DESERVE THEM.",
+            "TIME WILL PASS ANYWAY. USE IT.",
+            "STOP BEING BUSY. START BEING EFFECTIVE.",
+            "YOU DON'T NEED EASY. YOU NEED WORTH IT.",
+            "FOCUS ON WHAT ACTUALLY MATTERS.",
+            "YOU CAN'T BUILD A FUTURE ON EXCUSES.",
+            "DISCIPLINE IS DOING THE BORING WORK DAILY.",
+            "START NOW. ADJUST LATER.",
+            "YOUR GOALS DON'T CARE ABOUT YOUR EXCUSES.",
+            "YOU ARE RESPONSIBLE FOR YOUR OUTPUT.",
+            "LESS TALK. MORE WORK.",
+            "YOU DON'T NEED INSPIRATION. YOU NEED ACTION.",
+            "EXECUTION CREATES MOMENTUM.",
+            "CONSISTENCY CREATES IDENTITY.",
+            "YOU ARE LOSING TIME EVERY SECOND YOU HESITATE.",
+            "STOP DELAYING THE HARD PART.",
+            "FOCUS UNTIL IT'S DONE.",
+            "YOU CAN DO HARD THINGS. PROVE IT.",
+            "YOUR RESULTS REFLECT YOUR HABITS.",
+            "DO WHAT OTHERS AVOID.",
+            "PROGRESS DEMANDS DISCOMFORT.",
+            "DISCIPLINE IS A DAILY CHOICE.",
+            "YOU DON'T NEED LUCK. YOU NEED WORK.",
+            "MAKE SACRIFICES OR MAKE EXCUSES.",
+            "START SMALL. STAY CONSISTENT.",
+            "YOU WON'T REGRET DISCIPLINE.",
+            "YOUR FUTURE SELF IS WATCHING.",
+            "STOP THINKING. START FINISHING.",
+            "DO THE BASICS BETTER THAN ANYONE.",
+            "IF YOU WANT CONTROL, CONTROL YOUR HABITS.",
+            "SUCCESS IS QUIET. EXCUSES ARE LOUD.",
+            "YOU EITHER WORK OR YOU WON'T.",
+            "NO ONE OWES YOU RESULTS.",
+            "BUILD HABITS THAT BUILD YOU."
+        ];
+
+        // Fisher-Yates shuffle
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        // ── BUILD ORANGE MARQUEE with shuffled quotes ──
+        function buildMarquees() {
+            const shuffled = shuffle(ALL_QUOTES);
+            const items = shuffled.map(q =>
+                `<span class="marquee-item">// ${q}</span>`
+            ).join('');
+            const track = document.getElementById('marquee-track');
+            // Two identical segments = seamless infinite loop
+            track.innerHTML = `<div class="marquee-segment">${items}</div><div class="marquee-segment">${items}</div>`;
+        }
+
+        // ── INIT ──
+        function init() {
+            buildMarquees();
+            // FIX: measure actual top-bar height so marquee sticky offset is exact
+            const tb = document.querySelector('.top-bar');
+            document.documentElement.style.setProperty('--topbar-h', tb.getBoundingClientRect().height + 'px');
+            checkDayReset();
+            updateClock();
+            setInterval(updateClock, 1000);
+            renderAll();
+            document.getElementById('display-name').innerText = DB.identity;
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            document.getElementById('live-clock').innerText = timeStr;
+            document.getElementById('live-date').innerText = now.toLocaleDateString('en-GB', {
+                weekday: 'long', day: 'numeric', month: 'short'
+            });
+            handleLiveMission(timeStr, now);
+        }
+
+        // FIX: guard against empty lastReset on first load
+        function checkDayReset() {
+            const today = new Date().toLocaleDateString();
+            if (DB.lastReset && DB.lastReset !== today) {
+                DB.tasks = [];
+                DB.habits.forEach(h => h.done = false);
+                DB.lastReset = today;
+                sync();
+            } else if (!DB.lastReset) {
+                DB.lastReset = today;
+                sync();
+            }
+        }
+
+        function renderAll() {
+            const tCont = document.getElementById('timeline-container');
+            tCont.innerHTML = DB.tasks
+                .sort((a, b) => a.start.localeCompare(b.start))
+                .map(t => `
+                    <div class="block-row">
+                        <div class="block-time">${t.start} – ${t.end}</div>
+                        <div class="block-main ${t.done ? 'done' : ''}">${escHtml(t.name)}</div>
+                        <div class="check-box ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</div>
+                    </div>
+                `).join('') ||
+                `<div style="color:#444; padding:20px; font-size:12px; font-family:var(--font-mono);">// NO MISSION DEPLOYED.</div>`;
+
+            const hCont = document.getElementById('habit-container');
+            hCont.innerHTML = DB.habits.map((h, i) => `
+                <div class="protocol-row">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div class="check-box ${h.done ? 'checked' : ''}" onclick="toggleHabit(${i})">${h.done ? '✓' : ''}</div>
+                        <span style="${h.done ? 'color:#444; text-decoration:line-through;' : ''}">${escHtml(h.name)}</span>
+                    </div>
+                    <div class="delete-btn" onclick="removeProtocol(${i})">REMOVE</div>
+                </div>
+            `).join('');
+
+            document.getElementById('forge-skill-name').innerText = DB.skill.name;
+            document.getElementById('forge-hrs').innerText      = (DB.skill.mins / 60).toFixed(1);
+            document.getElementById('forge-goal').innerText     = DB.skill.goal;
+            document.getElementById('lib-book-name').innerText  = DB.book.name;
+            document.getElementById('lib-page').innerText       = DB.book.current;
+            document.getElementById('lib-total').innerText      = DB.book.total;
+            updateScore();
+        }
+
+        function handleLiveMission(time, now) {
+            const active = DB.tasks.find(t => time >= t.start && time < t.end && !t.done);
+            const banner = document.getElementById('live-mission-banner');
+            if (active) {
+                banner.classList.remove('hidden');
+                document.getElementById('live-task-name').innerText = active.name;
+                const start = parseT(active.start), end = parseT(active.end);
+                const range = end - start;
+                // FIX: guard divide-by-zero if start === end
+                const pct = range > 0 ? Math.max(0, Math.min(100, ((now - start) / range) * 100)) : 0;
+                document.getElementById('live-task-progress').style.width = pct + "%";
+                document.getElementById('live-task-percent').innerText = Math.floor(pct) + "%";
+                const remSecs = Math.max(0, Math.floor((end - now) / 1000));
+                document.getElementById('live-task-timer').innerText =
+                    `${Math.floor(remSecs / 60)}:${(remSecs % 60).toString().padStart(2, '0')} REMAINING`;
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // FIX: validate both start and end; also reject end <= start
+        function addTask() {
+            const n = document.getElementById('task-name').value.trim();
+            const s = document.getElementById('task-start').value;
+            const e = document.getElementById('task-end').value;
+            if (!s || !e) { alert("Set both start and end time."); return; }
+            if (s >= e) { alert("End time must be after start time."); return; }
+            DB.tasks.push({ id: Date.now(), name: n || "DEEP WORK", start: s, end: e, done: false });
+            sync(); renderAll(); toggleModal();
+            document.getElementById('task-name').value = '';
+        }
+
+        function toggleTask(id) {
+            const t = DB.tasks.find(x => x.id === id);
+            if (t) { t.done = !t.done; sync(); renderAll(); }
+        }
+
+        function addProtocol() {
+            const name = document.getElementById('new-habit-name').value.trim();
+            if (name) {
+                DB.habits.push({ name, done: false });
+                document.getElementById('new-habit-name').value = '';
+                sync(); renderAll();
+            }
+        }
+
+        function removeProtocol(idx) { DB.habits.splice(idx, 1); sync(); renderAll(); }
+        function toggleHabit(i) { DB.habits[i].done = !DB.habits[i].done; sync(); renderAll(); }
+
+        function logSkill() {
+            const m = parseInt(document.getElementById('skill-mins').value);
+            if (m && m > 0) {
+                DB.skill.mins += m; sync(); renderAll();
+                document.getElementById('skill-mins').value = '';
+            }
+        }
+
+        function updateSkillConfig() {
+            const n = document.getElementById('skill-name-cfg').value.trim();
+            const g = parseInt(document.getElementById('skill-goal-cfg').value);
+            if (n) DB.skill.name = n;
+            if (g && g > 0) DB.skill.goal = g;
+            sync(); renderAll();
+        }
+
+        function logRead() {
+            const p = parseInt(document.getElementById('read-page-log').value);
+            if (p && p >= 0) {
+                DB.book.current = p; sync(); renderAll();
+                document.getElementById('read-page-log').value = '';
+            }
+        }
+
+        function updateBookConfig() {
+            const n = document.getElementById('book-name-cfg').value.trim();
+            const t = parseInt(document.getElementById('book-total-cfg').value);
+            if (n) DB.book.name = n;
+            if (t && t > 0) DB.book.total = t;
+            sync(); renderAll();
+        }
+
+        function updateIdentity() {
+            const n = document.getElementById('cfg-name').value.trim();
+            if (n) {
+                DB.identity = n;
+                localStorage.setItem('ax_name', n);
+                document.getElementById('display-name').innerText = n;
+                document.getElementById('cfg-name').value = '';
+            }
+        }
+
+        function showView(v, b) {
+            document.querySelectorAll('main').forEach(m => m.classList.add('hidden'));
+            document.getElementById('view-' + v).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            b.classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function updateScore() {
+            const total = DB.tasks.length + DB.habits.length;
+            const done  = DB.tasks.filter(t => t.done).length + DB.habits.filter(h => h.done).length;
+            document.getElementById('score-display').innerText =
+                (total === 0 ? 0 : Math.round((done / total) * 100)) + "%";
+        }
+
+        function sync() {
+            localStorage.setItem('ax_tasks',  JSON.stringify(DB.tasks));
+            localStorage.setItem('ax_habits', JSON.stringify(DB.habits));
+            localStorage.setItem('ax_skill',  JSON.stringify(DB.skill));
+            localStorage.setItem('ax_book',   JSON.stringify(DB.book));
+            localStorage.setItem('ax_reset',  DB.lastReset);
+        }
+
+        // FIX: copyPrompt now reads data-text attribute — clean, no innerText hacking
+        function copyPrompt(id, btn) {
+            const box = document.getElementById(id);
+            // Collect text nodes only, skip button element
+            let text = '';
+            box.childNodes.forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    text += node.textContent;
+                } else if (node.nodeType === Node.ELEMENT_NODE && !node.classList.contains('copy-trigger')) {
+                    text += node.textContent;
+                }
+            });
+            navigator.clipboard.writeText(text.trim()).then(() => {
+                btn.innerText = "COPIED";
+                setTimeout(() => btn.innerText = "COPY", 2000);
+            }).catch(() => {
+                // Fallback for environments without clipboard API
+                const ta = document.createElement('textarea');
+                ta.value = text.trim();
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                btn.innerText = "COPIED";
+                setTimeout(() => btn.innerText = "COPY", 2000);
+            });
+        }
+
+        // FIX: parseT is safe — always uses today's date
+        function parseT(s) {
+            const [h, m] = s.split(':');
+            const d = new Date();
+            d.setHours(parseInt(h), parseInt(m), 0, 0);
+            return d;
+        }
+
+        function toggleModal() {
+            document.getElementById('modal-task').classList.toggle('hidden');
+        }
+
+        function fullReset() {
+            if (confirm("WIPE SYSTEM? ALL DATA WILL BE LOST.")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // XSS guard for user-entered content rendered via innerHTML
+        function escHtml(str) {
+            return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        init();
+    </script>
+</body>
+</html>
